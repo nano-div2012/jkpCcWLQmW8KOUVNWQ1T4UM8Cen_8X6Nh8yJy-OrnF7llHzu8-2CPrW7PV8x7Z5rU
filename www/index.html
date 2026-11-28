@@ -1,11 +1,315 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIDORA - Video Downloader</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1120;color:#e5e7eb;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:18px 6%;background:#111c30;
+ display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid #27364e;
+}
+.logo{font-size:23px;font-weight:bold;color:#60a5fa}
+.logo span{color:white}
+.container{max-width:850px;margin:35px auto;padding:15px}
+.hero{text-align:center;margin-bottom:30px}
+.hero h1{font-size:32px;margin-bottom:8px}
+.hero p{color:#94a3b8}
+.panel{
+ background:#172338;padding:22px;
+ border:1px solid #2b3b54;border-radius:16px;
+ margin-bottom:18px;
+}
+input{
+ width:100%;padding:16px;border-radius:9px;
+ background:#0b1425;border:1px solid #394b65;
+ color:white;outline:none;font-size:14px;
+}
+button{
+ border:0;padding:13px 18px;border-radius:9px;
+ background:#2563eb;color:white;font-weight:bold;
+ cursor:pointer;transition:.2s;
+}
+button:hover{background:#3b82f6;transform:translateY(-1px)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{width:100%;margin-top:12px}
+.platforms{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:10px;margin-top:18px;
+}
+.platform{
+ padding:14px;background:#202f47;
+ border:1px solid #34445d;border-radius:10px;
+ text-align:center;font-size:13px;
+}
+.platform b{display:block;margin-bottom:6px}
+.status{color:#60a5fa;margin-top:12px;font-size:13px}
+.result{display:none}
+.progress{
+ width:100%;height:9px;background:#334155;
+ border-radius:20px;overflow:hidden;margin:12px 0;
+}
+.progress div{
+ width:0;height:100%;background:#3b82f6;
+ transition:width .3s;
+}
+.history-item{
+ padding:13px;background:#202f47;
+ margin:9px 0;border-radius:9px;
+ overflow-wrap:anywhere;
+}
+.history-item small{color:#94a3b8}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{font-size:12px}
+footer{text-align:center;color:#64748b;padding:25px}
+@media(max-width:550px){
+ .platforms{grid-template-columns:repeat(2,1fr)}
+ .hero h1{font-size:26px}
+}
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+
+<header>
+ <div class="logo">VIDORA<span>.</span></div>
+ <button onclick="toggleTheme()">◐ Tema</button>
+</header>
+
+<div class="container">
+
+<div class="hero">
+ <h1>Video Downloader</h1>
+ <p>One link. Multiple platforms. Simple experience.</p>
+</div>
+
+<div class="panel">
+ <h3>Masukkan tautan video</h3>
+ <input id="url" type="url"
+ placeholder="Tempel URL video di sini...">
+
+ <button class="primary" id="analyze"
+ onclick="analyzeVideo()">🔍 Analisis Video</button>
+
+ <div class="status" id="status">
+ Menunggu tautan video...
+ </div>
+</div>
+
+<div class="panel">
+ <h3>Platform yang didukung</h3>
+ <div class="platforms">
+  <div class="platform"><b>♪</b>TikTok</div>
+  <div class="platform"><b>f</b>Facebook</div>
+  <div class="platform"><b>◎</b>Instagram</div>
+  <div class="platform"><b>@</b>Threads</div>
+  <div class="platform"><b>𝕏</b>X / Twitter</div>
+  <div class="platform"><b>▶</b>YouTube</div>
+ </div>
+</div>
+
+<div class="panel result" id="result">
+ <h3>Informasi Video</h3>
+ <p id="platformName">Platform: -</p>
+ <p id="videoName">URL: -</p>
+
+ <label>Kualitas video</label>
+ <select id="quality" style="
+ width:100%;padding:12px;margin-top:10px;
+ background:#0b1425;color:white;border:1px solid #394b65;
+ border-radius:8px">
+ <option value="best">Kualitas terbaik yang tersedia</option>
+ <option value="720">720p</option>
+ <option value="480">480p</option>
+ </select>
+
+ <button class="primary" onclick="downloadVideo()">
+ ⬇ Download Video
+ </button>
+ <div class="progress"><div id="bar"></div></div>
+ <p id="downloadStatus" class="status"></p>
+</div>
+
+<div class="panel">
+ <div style="display:flex;justify-content:space-between">
+ <h3>Riwayat unduhan</h3>
+ <button onclick="clearHistory()">Hapus</button>
+ </div>
+ <div id="history">
+ Belum ada riwayat.
+ </div>
+</div>
+
+</div>
+
+<footer>
+ VIDORA VIDEO DOWNLOADER © 2026
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let currentUrl="";
+let currentPlatform="";
+
+const platforms=[
+ {name:"TikTok",match:"tiktok.com"},
+ {name:"Facebook",match:"facebook.com"},
+ {name:"Facebook",match:"fb.watch"},
+ {name:"Instagram",match:"instagram.com"},
+ {name:"Threads",match:"threads.net"},
+ {name:"Threads",match:"threads.com"},
+ {name:"X / Twitter",match:"x.com"},
+ {name:"X / Twitter",match:"twitter.com"},
+ {name:"YouTube",match:"youtube.com"},
+ {name:"YouTube",match:"youtu.be"}
+];
+
+function detectPlatform(url){
+ return platforms.find(p=>url.includes(p.match))?.name
+ ||"Platform lainnya";
+}
+
+function analyzeVideo(){
+ const raw=$("url").value.trim();
+
+ if(!raw){
+  $("status").textContent="Masukkan URL terlebih dahulu.";
+  return;
+ }
+
+ let parsed;
+ try{
+  parsed=new URL(raw);
+ }catch{
+  $("status").textContent="URL tidak valid.";
+  return;
+ }
+
+ if(!["https:","http:"].includes(parsed.protocol)){
+  $("status").textContent="Protokol URL tidak didukung.";
+  return;
+ }
+
+ currentUrl=parsed.href;
+ currentPlatform=detectPlatform(currentUrl);
+
+ $("platformName").textContent=
+ "Platform: "+currentPlatform;
+ $("videoName").textContent=
+ "Tautan: "+currentUrl;
+
+ $("result").style.display="block";
+ $("status").textContent="Tautan berhasil diperiksa.";
+}
+
+async function downloadVideo(){
+ if(!currentUrl)return;
+
+ $("downloadStatus").textContent=
+ "Menghubungkan ke layanan backend...";
+
+ /*
+  Sambungkan endpoint backend milikmu di sini.
+  Contoh kontrak:
+  POST /api/download
+  JSON: {url: currentUrl, quality: selectedQuality}
+  Backend harus memeriksa izin akses dan hak video.
+ */
+
+ const endpoint="/api/download";
+
+ try{
+  const response=await fetch(endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    url:currentUrl,
+    quality:$("quality").value
+   })
+  });
+
+  if(!response.ok)throw new Error("Layanan belum tersedia.");
+
+  const data=await response.json();
+
+  if(!data.downloadUrl)throw new Error("URL hasil tidak tersedia.");
+
+  const link=document.createElement("a");
+  link.href=data.downloadUrl;
+  link.download=data.filename||"video";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  saveHistory(currentPlatform,currentUrl);
+  $("downloadStatus").textContent="Unduhan berhasil dimulai!";
+  $("bar").style.width="100%";
+
+ }catch(error){
+  $("downloadStatus").textContent=
+   "Backend belum terhubung. Silakan pasang layanan download terlebih dahulu.";
+ }
+}
+
+function saveHistory(platform,url){
+ let history=JSON.parse(
+  localStorage.getItem("vidoraHistory")||"[]"
+ );
+
+ history.unshift({
+  platform,url,
+  date:new Date().toLocaleString("id-ID")
+ });
+
+ history=history.slice(0,30);
+ localStorage.setItem("vidoraHistory",JSON.stringify(history));
+ showHistory();
+}
+
+function showHistory(){
+ let history=JSON.parse(
+  localStorage.getItem("vidoraHistory")||"[]"
+ );
+
+ $("history").innerHTML=history.length?
+ history.map(item=>`
+ <div class="history-item">
+ <b>${escapeHTML(item.platform)}</b>
+ <p>${escapeHTML(item.url)}</p>
+ <small>${escapeHTML(item.date)}</small>
+ </div>
+ `).join(""):"Belum ada riwayat.";
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function clearHistory(){
+ if(confirm("Hapus semua riwayat?")){
+  localStorage.removeItem("vidoraHistory");
+  showHistory();
+ }
+}
+
+function toggleTheme(){
+ const light=document.body.dataset.theme!=="light";
+ document.body.dataset.theme=light?"light":"dark";
+ document.body.style.background=light?"#e8eef6":"#0b1120";
+ document.body.style.color=light?"#172338":"#e5e7eb";
+}
+
+showHistory();
+</script>
 </body>
 </html>
